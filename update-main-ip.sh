@@ -1,14 +1,14 @@
 #! /bin/zsh -f
 #
 
-emulate -L zsh -o extendedglob
+emulate -L zsh -o extendedglob -o ${TRACE:-noxtrace}
 
 readonly prg="${0:t}"
 
 function die () { print -u2 "$prg fail: $@"; exit 1 }
 
 : ${TARGET:="/var/named/zones/arto.homeunix.org.main"}
-: ${DNS:=1.1.1.1 8.8.8.8 9.9.9.9}
+: ${DNS:="1.1.1.1 8.8.8.8 9.9.9.9"}
 
 [[ -f $TARGET ]] || die "no $TARGET found"
 
