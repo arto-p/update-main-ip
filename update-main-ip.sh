@@ -1,0 +1,32 @@
+#! /bin/zsh -f
+#
+
+emulate -L zsh -o extendedglob
+
+readonly prg="${0:t}"
+
+function die () { print -u2 "$prg fail: $@"; exit 1 }
+
+: ${TARGET:="/var/named/zones/arto.homeunix.org.main"}
+: ${DNS:=1.1.1.1 8.8.8.8 9.9.9.9}
+
+[[ -f $TARGET ]] || die "no $TARGET found"
+
+ORIG=$(awk '{print $4}' $TARGET)
+[[ $? == 0 && -n $ORIG ]] || die "failed to get original address"
+
+NEW=$(dig +short @${^${(z)DNS}} arto.homeunix.org. a 2>/dev/null)
+[[ $? == 0 && -n $NEW ]] || die "failed to get new address"
+
+[[ $ORIG == $NEW ]] && exit 0
+
+sed -i.old -e "s/${ORIG//./\\.}/$NEW/" $TARGET || die "failed to change address"
+
+print "address changed from $PROG to $NEW"
+
+rndc reload
+
+exit
+
+# vim: syn=zsh ts=4 sw=4 smarttab expandtab
+### That's all, folks!

@@ -1,0 +1,12 @@
+[Unit]
+Description=Update main ip in my DNS
+Documentation=man:dig(1)
+After=named.service
+
+[Service]
+Type=oneshot
+#EnvironmentFile=-/etc/sysconfig/named-guard
+ExecStart=/usr/lib/systemd/update-main-ip
+
+[Install]
+WantedBy=default.target
