@@ -1,0 +1,23 @@
+#! mane -f
+#
+
+NAME	= update-main-ip
+
+INSTALL	= install -D -Z -oroot -groot
+
+SCRIPT	= /usr/lib/systemd/update-main-ip
+SERVICE	= /etc/systemd/system/$(NAME).service
+TIMER	= /etc/systemd/system/$(NAME).timer
+
+all: $(SCRIPT) $(SERVICE) $(TIMER)
+
+$(SCRIPT): $(notdir $(SCRIPT)).sh
+	$(INSTALL) -m755 $< $@
+
+$(SERVICE): $(notdir $(SERVICE))
+	$(INSTALL) -m644 $< $@
+
+$(TIMER): $(notdir $(TIMER))
+	$(INSTALL) -m644 $< $@
+
+### That's all, folks!
