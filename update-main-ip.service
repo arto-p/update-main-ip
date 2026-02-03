@@ -1,10 +1,12 @@
 [Unit]
 Description=Update main ip in my DNS
-Documentation=man:dig(1)
+Documentation=man:dig(1) man:rndc(8)
 After=named.service
 
 [Service]
 Type=oneshot
+User=named
+Group=named
 #EnvironmentFile=-/etc/sysconfig/named-guard
 ExecStart=/usr/lib/systemd/update-main-ip
 
