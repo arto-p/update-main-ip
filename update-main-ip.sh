@@ -22,9 +22,12 @@ NEW=$(dig +short @${^${(z)DNS}} arto.homeunix.org. a 2>/dev/null)
 
 sed -i.old -e "s/${ORIG//./\\.}/$NEW/" $TARGET || die "failed to change address"
 
-print "address changed from $PROG to $NEW"
+if ! rndc reload; then
+    mv -f $TARGET.old $TARGET
+    die "failed to reload the named configuration, old config restored"
+fi
 
-rndc reload
+print "address changed from $ORIG to $NEW"
 
 exit
 
