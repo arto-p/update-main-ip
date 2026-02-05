@@ -9,7 +9,10 @@ SCRIPT	= /usr/lib/systemd/update-main-ip
 SERVICE	= /etc/systemd/system/$(NAME).service
 TIMER	= /etc/systemd/system/$(NAME).timer
 
-all: $(SCRIPT) $(SERVICE) $(TIMER)
+all:
+	@echo make install
+
+install: $(SCRIPT) $(SERVICE) $(TIMER)
 
 $(SCRIPT): $(notdir $(SCRIPT)).sh
 	$(INSTALL) -m755 $< $@
