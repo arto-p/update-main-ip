@@ -8,6 +8,7 @@ readonly prg="${0:t}"
 function die () { print -u2 "$prg fail: $@"; exit 1 }
 
 : ${TARGET:="/var/named/zones/arto.homeunix.org.main"}
+: ${ZONE:="/var/named/zones/arto.homeunix.org.zone"}
 : ${DNS:="1.1.1.1 8.8.8.8 9.9.9.9"}
 
 [[ -f $TARGET ]] || die "no $TARGET found"
@@ -20,14 +21,25 @@ NEW=$(dig +short @${^${(z)DNS}} arto.homeunix.org. a 2>/dev/null)
 
 [[ $ORIG == $NEW ]] && exit 0
 
+## Get next serial
+serial=$(grep -w -A1 SOA $ZONE | tail -1 | grep -Eo "[[:digit:]]+")
+[[ $? == 0 && -n $serial ]] || die "no serial found"
+
+tstamp=$(date +"%Y%m%d")
+
+suffix=1
+[[ ${serial:0:8} == $tstamp ]] && suffix=$[${serial:8:2}+1]
+print -vnewserial -f "%s%02d" $tstamp $suffix
+
 sed -i.old -e "s/${ORIG//./\\.}/$NEW/" $TARGET || die "failed to change address"
+sed -i.old -e "s/\\<$serial\\>/$newserial/" $ZONE || die "failed to bump serial"
 
 if ! rndc reload; then
     mv -f $TARGET.old $TARGET
     die "failed to reload the named configuration, old config restored"
 fi
 
-print "address changed from $ORIG to $NEW"
+print "address changed from $ORIG to $NEW, new serial is $newserial"
 
 exit
 
