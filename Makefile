@@ -4,6 +4,7 @@
 NAME	= update-main-ip
 
 INSTALL	= install -D -Z -oroot -groot
+SYSTEMCTL = systemctl
 
 SCRIPT	= /usr/lib/systemd/update-main-ip
 SERVICE	= /etc/systemd/system/$(NAME).service
@@ -19,8 +20,10 @@ $(SCRIPT): $(notdir $(SCRIPT)).sh
 
 $(SERVICE): $(notdir $(SERVICE))
 	$(INSTALL) -m644 $< $@
+	$(SYSTEMCTL) daemon-reload
 
 $(TIMER): $(notdir $(TIMER))
 	$(INSTALL) -m644 $< $@
+	$(SYSTEMCTL) daemon-reload
 
 ### That's all, folks!
