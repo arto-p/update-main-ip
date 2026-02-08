@@ -7,8 +7,55 @@ After=named.service
 Type=oneshot
 User=named
 Group=named
-#EnvironmentFile=-/etc/sysconfig/named-guard
+#Environment=TRACE=xtrace
+EnvironmentFile=-/etc/sysconfig/update-main-ip
 ExecStart=/usr/lib/systemd/update-main-ip
+
+# Safety
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+ReadWritePaths=/var/named/zones
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+RemoveIPC=yes
+LockPersonality=yes
+UMask=0022
+ProcSubset=no
+PrivateDevices=yes
+ProtectClock=yes
+RestrictRealtime=yes
+ProcSubset=pid
+##DevicePolicy=strict
+#"IPAddressDeny=any
+SystemCallFilter=~@cpu-emulation @debug @module @mount @obsolete @raw-io @reboot @swap
+SystemCallFilter=~@resources @clock
+#SystemCallFilter=~@privileged
+CapabilityBoundingSet=~CAP_SYS_TIME CAP_(DAC_*|FOWNER|IPC_OWNER) CAP_IPC_LOCK
+CapabilityBoundingSet=~CAP_BPF CAP_(CHOWN|FSETID|SETFCAP) CAP_SET(UID|GID|PCAP)
+CapabilityBoundingSet=~CAP_BPF CAP_(FSETID|SETFCAP) CAP_SET(UID|GID|PCAP)
+CapabilityBoundingSet=~CAP_AUDIT_CONTROL CAP_AUDIT_READ CAP_AUDIT_WRITE
+CapabilityBoundingSet=~CAP_(CHOWN|FSETID|SETFCAP)
+CapabilityBoundingSet=~CAP_SET(UID|GID|PCAP)
+CapabilityBoundingSet=~CAP_BLOCK_SUSPEND CAP_KILL CAP_LEASE CAP_LINUX_IMMUTABLE
+CapabilityBoundingSet=~CAP_MAC_ADMIN CAP_MAC_OVERRIDE CAP_MKNOD CAP_SYS_ADMIN
+CapabilityBoundingSet=~CAP_SYS_BOOT CAP_SYS_CHROOT CAP_SYS_MODULE CAP_SYS_PACCT
+CapabilityBoundingSet=~CAP_SYS_PTRACE CAP_SYS_RAWIO CAP_SYS_TTY_CONFIG CAP_WAKE_ALARM
+CapabilityBoundingSet=~CAP_SYS_(NICE|RESOURCE)
+CapabilityBoundingSet=~CAP_SYS_PACCT CAP_KILL CAP_LINUX_IMMUTABLE CAP_IPC_LOCK
+CapabilityBoundingSet=~CAP_NET_ADMIN CAP_AUDIT_* CAP_SYS_ADMIN
+CapabilityBoundingSet=~CAP_BPF CAP_SYS_TTY_CONFIG CAP_SYS_BOOT CAP_SYS_CHROOT
+CapabilityBoundingSet=~CAP_BLOCK_SUSPEND CAP_LEASE CAP_(CHOWN|FSETID|SETFCAP) CAP_SET(UID|GID|PCAP)
 
 [Install]
 WantedBy=default.target
