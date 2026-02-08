@@ -16,7 +16,7 @@ function die () { print -u2 "$prg fail: $@"; exit 1 }
 ORIG=$(awk '{print $4}' $TARGET)
 [[ $? == 0 && -n $ORIG ]] || die "failed to get original address"
 
-NEW=$(dig +short @${^${(z)DNS}} arto.homeunix.org. a 2>/dev/null)
+NEW=$(dig +short @${(@f)$(shuf -e ${^${(z)DNS}})} arto.homeunix.org. a 2>/dev/null)
 [[ $? == 0 && -n $NEW ]] || die "failed to get new address"
 
 [[ $ORIG == $NEW ]] && exit 0
