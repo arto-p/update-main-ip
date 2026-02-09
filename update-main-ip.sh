@@ -7,8 +7,9 @@ readonly prg="${0:t}"
 
 function die () { print -u2 "$prg fail: $@"; exit 1 }
 
-: ${TARGET:="/var/named/zones/arto.homeunix.org.main"}
-: ${ZONE:="/var/named/zones/arto.homeunix.org.zone"}
+: ${DOMAIN:=$(hostname -d)}
+: ${TARGET:="/var/named/zones/$DOMAIN.main"}
+: ${ZONE:="/var/named/zones/$DOMAIN.zone"}
 : ${DNS:="1.1.1.1 8.8.8.8 9.9.9.9"}
 
 [[ -f $TARGET ]] || die "no $TARGET found"
