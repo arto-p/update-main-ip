@@ -20,7 +20,7 @@ Named configuration:
  ```
 
  The serial number has format `YYYYMMDDNN` where `YYYY` - year, `MM` - month,
- `DD` - day and `DD` - running number.
+ `DD` - day and `NN` - running number.
 
  2. Record for main address: `/var/named/zones/domain.main`:
 
@@ -36,7 +36,9 @@ The script is running by `update-main-ip.service` periodically.
 These parameters are enviroment variables, can be configured through the `Enviromnet=` or
 `EnvironmentFile=` statement in the `*.service` unit.
 
- - `DOMAIN` - domai name (optional) use for determine the named' configuration files.
+ - `DOMAIN` - domai name (mandatory) use for determine the named' configuration files.
  - `TARGET` - the `$DOMAIN.main` path.
  - `ZONE` - the `$DOMAIN.zone` path.
  - `DNS` - the list of dns addresses (e.g. "1.1.1.1 8.8.8.8 9.9.9.9").
+ - `DNS_RANDOMIZE` - use dns servers random order.
+ - `DNS_TIMEOUT` - the dig's query timeout (5).

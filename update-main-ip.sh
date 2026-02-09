@@ -8,16 +8,21 @@ readonly prg="${0:t}"
 function die () { print -u2 "$prg fail: $@"; exit 1 }
 
 : ${DOMAIN:=$(hostname -d)}
+[[ -z $DOMAIN ]] || die "no domain name defined"
+
 : ${TARGET:="/var/named/zones/$DOMAIN.main"}
 : ${ZONE:="/var/named/zones/$DOMAIN.zone"}
-: ${DNS:="1.1.1.1 8.8.8.8 9.9.9.9"}
+: ${DNS_RANDOMIZE:=0}
+: ${DNS_TIMEOUT:=5}
+typeset -a DNS=( ${(z)${DNS_SERVERS:-"1.1.1.1 8.8.8.8 9.9.9.9"}} )
+[[ $DNS_RANDOMIZE == 1 ]] && DNS=( ${(@f)$(shuf -e $DNS)} )
 
 [[ -f $TARGET ]] || die "no $TARGET found"
 
 ORIG=$(awk '{print $4}' $TARGET)
 [[ $? == 0 && -n $ORIG ]] || die "failed to get original address"
 
-NEW=$(dig +short @${(@f)$(shuf -e ${^${(z)DNS}})} arto.homeunix.org. a 2>/dev/null)
+NEW=$(dig +short ${DNS_TIMEOUT:++timeout=$DNS_TIMEOUT} @${^DNS} $DOMAIN. a 2>/dev/null)
 [[ $? == 0 && -n $NEW ]] || die "failed to get new address"
 
 [[ $ORIG == $NEW ]] && exit 0
