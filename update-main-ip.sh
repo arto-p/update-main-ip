@@ -8,7 +8,7 @@ readonly prg="${0:t}"
 function die () { print -u2 "$prg fail: $@"; exit 1 }
 
 : ${DOMAIN:=$(hostname -d)}
-[[ -z $DOMAIN ]] || die "no domain name defined"
+[[ -n $DOMAIN ]] || die "no domain name defined"
 
 : ${TARGET:="/var/named/zones/$DOMAIN.main"}
 : ${ZONE:="/var/named/zones/$DOMAIN.zone"}
