@@ -32,7 +32,6 @@ SystemCallArchitectures=native
 RemoveIPC=yes
 LockPersonality=yes
 UMask=0022
-ProcSubset=no
 PrivateDevices=yes
 ProtectClock=yes
 RestrictRealtime=yes
