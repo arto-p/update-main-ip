@@ -6,6 +6,13 @@ emulate -L zsh -o extendedglob -o ${TRACE:-noxtrace}
 readonly prg="${0:t}"
 
 function die () { print -u2 "$prg fail: $@"; exit 1 }
+function zshexit () {
+    local ret=$?
+    [[ $ret -eq 0 ]] && return 0
+    [[ -f $TARGET.old ]] && mv -f $TARGET.old $TARGET
+    [[ -f $ZONE.old ]] && mv -f $ZONE.old $ZONE
+    return $ret
+}
 
 : ${DOMAIN:=$(hostname -d)}
 [[ -n $DOMAIN ]] || die "no domain name defined"
@@ -41,8 +48,7 @@ sed -i.old -e "s/${ORIG//./\\.}/$NEW/" $TARGET || die "failed to change address"
 sed -i.old -e "s/\\<$serial\\>/$newserial/" $ZONE || die "failed to bump serial"
 
 if ! rndc reload; then
-    mv -f $TARGET.old $TARGET
-    die "failed to reload the named configuration, old config restored"
+    die "failed to reload the new named configuration, old config restored"
 fi
 
 print "address changed from $ORIG to $NEW, new serial is $newserial"
