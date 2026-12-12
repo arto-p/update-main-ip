@@ -10,8 +10,7 @@ readonly prg="${0:t}"
 function zshexit () {
     local ret=$?
     [[ $ret -eq 0 ]] && return $ret
-    [[ -f $TARGET.backup ]] && mv -f $TARGET.backup $TARGET
-    [[ -f $ZONE.backup ]]   && mv -f $ZONE.backup $ZONE
+    restore-backup backup $mainfile $zonefile
     return $ret
 }
 function restore-backup () {
@@ -19,41 +18,45 @@ function restore-backup () {
     for file in $@; do
         if [[ -f $file.$bck ]]; then
             mv -f $file.$bck $file
-        else
+        elif [[ ! -f $file ]]; then
             touch $file && chown named:named $file
         fi
     done
 }
 
-: ${DOMAIN:=$(hostname -d)}
-[[ -n $DOMAIN ]] || die "no domain name defined"
+domain=${DOMAIN:-$(hostname -d)}
+[[ -n $domain ]] || die "no domain name defined"
 
-: ${TARGET:="/var/named/zones/$DOMAIN.main"}
-: ${ZONE:="${TARGET:r}.zone"}
-: ${DNS_RANDOMIZE:="no"}
-: ${DNS_TIMEOUT:=5}
-: ${BASEDIR:=${TARGET:h:h}}
-typeset -a DNS=( ${(z)${DNS_SERVERS:-"1.1.1.1 8.8.8.8 9.9.9.9"}} )
-[[ ${DNS_RANDOMIZE:-no} == "yes" ]] && DNS=( ${(@f)$(shuf -e $DNS)} )
+mainfile=${TARGET:-"/var/named/zones/$domain.main"}
+[[ -f $mainfile ]] || die "no TARGET file exist"
+zonefile=${ZONE:-"${mainfile:r}.zone"}
+[[ -f $basedir ]] || die "no ZONE file exists"
+basedir=${BASEDIR:-${mainfile:h:h}}
+[[ -d $basedir ]] || "no BASEDIR exists"
+dnsrand=${DNS_RANDOMIZE:-"no"}
+dnstimeout=${DNS_TIMEOUT:=5}
+typeset -a nservers=( ${(z)${DNS_SERVERS:-"1.1.1.1 8.8.8.8 9.9.9.9"}} )
+[[ $#nservers -eq 0 ]] && die "no name servers defined"
+[[ ${dnsrand:-no} == "yes" ]] && nservers=( ${(@f)$(shuf -e $nservers)} )
 
-[[ -f $TARGET ]] || die "no $TARGET found"
+#sd-info "domain $domain target $mainfile zone $zonefile nameserver ${(j., .)nservers}"
 
-ORIG=$(awk '$1=="@"&&$3=="A"{print$4}' $TARGET)
-[[ $? == 0 && -n $ORIG ]] || die "failed to get original address"
+orig_addr=$(awk '$1=="@"&&$3=="A"{print$4}' $mainfile)
+[[ $? == 0 && -n $orig_addr ]] || die "failed to get original address"
 
-NEW=$(dig +short +timeout=$DNS_TIMEOUT @${^DNS} $DOMAIN. a 2>/dev/null)
-[[ $? == 0 && -n $NEW ]] || die "failed to get new address"
+hew_addr=$(dig +short +timeout=$dnstimeout @${^nservers} $domain. a 2>/dev/null)
+[[ $? == 0 && -n $hew_addr ]] || die "failed to get new address"
 
-[[ $ORIG == $NEW ]] && exit 0
+[[ $orig_addr == $hew_addr ]] && exit 0
 
-sed -i.backup -e "s/${ORIG//./\\.}/$NEW/" $TARGET || die "failed to change address"
-if ! systemd-cat -t $prg -p info named-checkzone -w $BASEDIR $DOMAIN $ZONE; then
-    restore-backup backup $TARGET
+sed -i.backup -e "s/${orig_addr//./\\.}/$hew_addr/" $mainfile || die "failed to change address"
+if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
+    restore-backup backup $mainfile
     die "the main zone is broken, restored previous main zone file"
 fi
 
 ## Get next serial
-serial=$(awk '$3=="SOA"{getline;print$1}' $ZONE)
+serial=$(awk '$3=="SOA"{getline;print$1}' $zonefile)
 [[ $? == 0 && -n $serial ]] || die "no serial found"
 curr=$(date +"%Y%m%d")
 if [[ ${serial:0:8} == $curr ]]; then
@@ -62,18 +65,18 @@ else
     curr+="01"
 fi
 
-sed -i.backup -e "s/\\<$serial\\>/$curr/" $ZONE || die "failed to bump serial"
-if ! systemd-cat -t $prg -p info named-checkzone -w $BASEDIR $DOMAIN $ZONE; then
-    restore-backup backup $TARGET $ZONE
+sed -i.backup -e "s/\\<$serial\\>/$curr/" $zonefile || die "failed to bump serial"
+if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
+    restore-backup backup $mainfile $zonefile
     die "the zone is broken, restored previous zone file"
 fi
 
 if ! rndc reload; then
-    restore-backup backup $TARGET $ZONE
+    restore-backup backup $mainfile $zonefile
     die "failed to reload the new named configuration, old config restored"
 fi
 
-print "address changed from $ORIG to $NEW, new serial is $curr"
+print "address changed from $orig_addr to $hew_addr, new serial is $curr"
 
 exit
 
