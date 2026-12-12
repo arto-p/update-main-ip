@@ -30,7 +30,7 @@ domain=${DOMAIN:-$(hostname -d)}
 mainfile=${TARGET:-"/var/named/zones/$domain.main"}
 [[ -f $mainfile ]] || die "no TARGET file exist"
 zonefile=${ZONE:-"${mainfile:r}.zone"}
-[[ -f $basedir ]] || die "no ZONE file exists"
+[[ -f $zonefile ]] || die "no ZONE file exists"
 basedir=${BASEDIR:-${mainfile:h:h}}
 [[ -d $basedir ]] || "no BASEDIR exists"
 dnsrand=${DNS_RANDOMIZE:-"no"}
