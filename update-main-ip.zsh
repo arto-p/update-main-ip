@@ -38,7 +38,7 @@ typeset -a DNS=( ${(z)${DNS_SERVERS:-"1.1.1.1 8.8.8.8 9.9.9.9"}} )
 
 [[ -f $TARGET ]] || die "no $TARGET found"
 
-ORIG=$(awk '$3=="A"{print$4}' $TARGET)
+ORIG=$(awk '$1=="@"&&$3=="A"{print$4}' $TARGET)
 [[ $? == 0 && -n $ORIG ]] || die "failed to get original address"
 
 NEW=$(dig +short +timeout=$DNS_TIMEOUT @${^DNS} $DOMAIN. a 2>/dev/null)
