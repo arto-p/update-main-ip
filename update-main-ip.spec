@@ -1,5 +1,5 @@
 Name:           update-main-ip
-Version:        1.2
+Version:        1.3
 Release:        1%{?dist}
 Summary:        Update the "main" ip address if it changed
 Group:          System Tools/Networking
@@ -33,6 +33,9 @@ ip address of the domain.
 %{_systemd_util_dir}/systemd-%{name}
 
 %changelog
+* Sat Dec 12 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.2-1
+- Change timer peremeters.
+
 * Sat Dec 12 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.2-1
 - Remove backup files if operation suceeded.
 
