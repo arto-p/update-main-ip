@@ -9,7 +9,7 @@ User=named
 Group=named
 #Environment=TRACE=xtrace
 EnvironmentFile=-/etc/sysconfig/update-main-ip
-ExecStart=/usr/lib/systemd/update-main-ip
+ExecStart=/usr/lib/systemd/systemd-update-main-ip
 
 # Safety
 MemoryDenyWriteExecute=yes
