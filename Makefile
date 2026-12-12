@@ -1,29 +1,42 @@
-#! mane -f
+#! /bin/make -f
 #
 
-NAME	= update-main-ip
+NAME    = update-main-ip
+SPEC    = $(NAME).spec
 
-INSTALL	= install -D -Z -oroot -groot
-SYSTEMCTL = systemctl
+RPMBUILD  = rpmbuild --rmsource --clean --quiet
 
-SCRIPT	= /usr/lib/systemd/update-main-ip
-SERVICE	= /etc/systemd/system/$(NAME).service
-TIMER	= /etc/systemd/system/$(NAME).timer
+VERSION   = $(shell rpmspec -q --qf "%{version}" $(SPEC))
+BASE      = $(shell rpmspec -q --qf="%{NVR}" $(SPEC))
+NAME.srpm = $(BASE).src.rpm
+NAME.rpm  = $(BASE).noarch.rpm
+NAME.tar  = $(shell rpmspec -q -P $(SPEC) | awk '/^Source0?:/{print$$2}')
+
+RPMDIR.noarch = $(HOME)/rpmbuild/RPMS/noarch
+RPMDIR.src = $(HOME)/rpmbuild/SOURCES
+RPMDIR.srpms = $(HOME)/rpmbuild/SRPMS
 
 all:
-	@echo make install
+	@echo usage: make rpm sign
 
-install: $(SCRIPT) $(SERVICE) $(TIMER)
+rpm: $(RPMDIR.noarch)/$(NAME.rpm)
 
-$(SCRIPT): $(notdir $(SCRIPT)).sh
-	$(INSTALL) -m755 $< $@
+sign: $(RPMDIR.noarch)/$(NAME.rpm)
+	rpmsign --addsign $^
+	@echo "RPMs signed: $(RPMDIR.noarch)/$(NAME.rpm)"
 
-$(SERVICE): $(notdir $(SERVICE))
-	$(INSTALL) -m644 $< $@
-	$(SYSTEMCTL) daemon-reload
+$(RPMDIR.noarch)/$(NAME.rpm): $(RPMDIR.srpms)/$(NAME.srpm)
+	$(RPMBUILD) --rebuild $<
+	@echo "RPM built: $@"
 
-$(TIMER): $(notdir $(TIMER))
-	$(INSTALL) -m644 $< $@
-	$(SYSTEMCTL) daemon-reload
+$(RPMDIR.srpms)/$(NAME.srpm): $(SPEC) $(RPMDIR.src)/$(NAME.tar)
+	$(RPMBUILD) -bs $<
+	@echo "SRPM built: $@"
 
+$(RPMDIR.src)/$(NAME.tar): .git
+	git archive --format=tar.gz --prefix=$(NAME.tar:.tar.gz=)/ \
+		-o $@ master
+	@echo "Source tarball built: $@"
+
+# vim: syn=make ts=8 sw=8 smarttab noexpandtab
 ### That's all, folks!
