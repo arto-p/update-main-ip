@@ -9,7 +9,7 @@ readonly prg="${0:t}"
 
 function zshexit () {
     local ret=$?
-    [[ $ret -eq 0 ]] && return $ret
+    [[ $ret -eq 0 ]] || return $ret
     restore-backup backup $mainfile $zonefile
     return $ret
 }
