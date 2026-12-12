@@ -40,5 +40,5 @@ These parameters are enviroment variables, can be configured through the `Enviro
  - `TARGET` - the `$DOMAIN.main` path.
  - `ZONE` - the `$DOMAIN.zone` path.
  - `DNS` - the list of dns addresses (e.g. "1.1.1.1 8.8.8.8 9.9.9.9").
- - `DNS_RANDOMIZE` - use dns servers random order.
+ - `DNS_RANDOMIZE` - use dns servers in random order.
  - `DNS_TIMEOUT` - the dig's query timeout (5).
