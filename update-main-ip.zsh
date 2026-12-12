@@ -7,6 +7,12 @@ source /usr/share/zsh/site-functions/systemd-common-zsh
 
 readonly prg="${0:t}"
 
+function sed mv () {
+    flock --exclusive --timeout 10 $mainfile $2[$#] $0 $@
+}
+function awk systed-cat () {
+    flock --shared --timeout 10 $mainfile $2[$#] $0 $@
+}
 function zshexit () {
     local ret=$?
     if [[ $ret -eq 0 ]]; then
@@ -20,7 +26,7 @@ function restore-backup () {
     local bck=$1 file; shift
     for file in $@; do
         if [[ -f $file.$bck ]]; then
-            flock --exclusive --timeout 10 $file mv -f $file.$bck $file
+            mv -f $file.$bck $file
         elif [[ ! -f $file ]]; then
             touch $file && chown named:named $file
         fi
@@ -52,8 +58,7 @@ hew_addr=$(dig +short +timeout=$dnstimeout @${^nservers} $domain. a 2>/dev/null)
 
 [[ $orig_addr == $hew_addr ]] && exit 0
 
-flock --exclusive --timeout 10 $mainfile \
-    sed -i.backup -e "s/${orig_addr//./\\.}/$hew_addr/" $mainfile || \
+sed -i.backup -e "s/${orig_addr//./\\.}/$hew_addr/" $mainfile || \
     die "failed to change address"
 if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
     restore-backup backup $mainfile
@@ -61,7 +66,7 @@ if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; 
 fi
 
 ## Get next serial
-serial=$(flock --shared --timeout 10 $zonefile awk '$3=="SOA"{getline;print$1}' $zonefile)
+serial=$(awk '$3=="SOA"{getline;print$1}' $zonefile)
 [[ $? == 0 && -n $serial ]] || die "no serial found"
 curr=$(date +"%Y%m%d")
 if [[ ${serial:0:8} == $curr ]]; then
@@ -70,8 +75,7 @@ else
     curr+="01"
 fi
 
-flock --exclusive --timeout 10 $zonefile \
-    sed -i.backup -e "s/\\<$serial\\>/$curr/" $zonefile || \
+sed -i.backup -e "s/\\<$serial\\>/$curr/" $zonefile || \
     die "failed to bump serial"
 if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
     restore-backup backup $mainfile $zonefile
