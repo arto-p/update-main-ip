@@ -20,7 +20,7 @@ function restore-backup () {
     local bck=$1 file; shift
     for file in $@; do
         if [[ -f $file.$bck ]]; then
-            mv -f $file.$bck $file
+            flock --exclusive --timeout 10 $file mv -f $file.$bck $file
         elif [[ ! -f $file ]]; then
             touch $file && chown named:named $file
         fi
@@ -52,14 +52,16 @@ hew_addr=$(dig +short +timeout=$dnstimeout @${^nservers} $domain. a 2>/dev/null)
 
 [[ $orig_addr == $hew_addr ]] && exit 0
 
-sed -i.backup -e "s/${orig_addr//./\\.}/$hew_addr/" $mainfile || die "failed to change address"
+flock --exclusive --timeout 10 $mainfile \
+    sed -i.backup -e "s/${orig_addr//./\\.}/$hew_addr/" $mainfile || \
+    die "failed to change address"
 if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
     restore-backup backup $mainfile
     die "the main zone is broken, restored previous main zone file"
 fi
 
 ## Get next serial
-serial=$(awk '$3=="SOA"{getline;print$1}' $zonefile)
+serial=$(flock --shared --timeout 10 $zonefile awk '$3=="SOA"{getline;print$1}' $zonefile)
 [[ $? == 0 && -n $serial ]] || die "no serial found"
 curr=$(date +"%Y%m%d")
 if [[ ${serial:0:8} == $curr ]]; then
@@ -68,7 +70,9 @@ else
     curr+="01"
 fi
 
-sed -i.backup -e "s/\\<$serial\\>/$curr/" $zonefile || die "failed to bump serial"
+flock --exclusive --timeout 10 $zonefile \
+    sed -i.backup -e "s/\\<$serial\\>/$curr/" $zonefile || \
+    die "failed to bump serial"
 if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
     restore-backup backup $mainfile $zonefile
     die "the zone is broken, restored previous zone file"
