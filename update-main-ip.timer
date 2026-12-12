@@ -2,7 +2,8 @@
 Description=Timer for main ip in my DNS
 
 [Timer]
-OnCalendar=*-*-* *:00:00
+OnBootSec=5min
+OnUnitActiveSec=1hour
 RandomizedDelaySec=10min
 
 [Install]
