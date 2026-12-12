@@ -1,4 +1,4 @@
-#! /bin/zsh -f
+#!/usr/bin/zsh -f
 #
 
 emulate -L zsh -o extendedglob -o ${TRACE:-noxtrace}
@@ -32,6 +32,7 @@ function restore-backup () {
 : ${ZONE:="${TARGET:r}.zone"}
 : ${DNS_RANDOMIZE:="no"}
 : ${DNS_TIMEOUT:=5}
+: ${BASEDIR:=${TARGET:h:h}}
 typeset -a DNS=( ${(z)${DNS_SERVERS:-"1.1.1.1 8.8.8.8 9.9.9.9"}} )
 [[ ${DNS_RANDOMIZE:-no} == "yes" ]] && DNS=( ${(@f)$(shuf -e $DNS)} )
 
@@ -46,7 +47,7 @@ NEW=$(dig +short +timeout=$DNS_TIMEOUT @${^DNS} $DOMAIN. a 2>/dev/null)
 [[ $ORIG == $NEW ]] && exit 0
 
 sed -i.backup -e "s/${ORIG//./\\.}/$NEW/" $TARGET || die "failed to change address"
-if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
+if ! systemd-cat -t $prg -p info named-checkzone -w $BASEDIR $DOMAIN $ZONE; then
     restore-backup backup $TARGET
     die "the main zone is broken, restored previous main zone file"
 fi
@@ -62,7 +63,7 @@ else
 fi
 
 sed -i.backup -e "s/\\<$serial\\>/$curr/" $ZONE || die "failed to bump serial"
-if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
+if ! systemd-cat -t $prg -p info named-checkzone -w $BASEDIR $DOMAIN $ZONE; then
     restore-backup backup $TARGET $ZONE
     die "the zone is broken, restored previous zone file"
 fi
@@ -72,7 +73,7 @@ if ! rndc reload; then
     die "failed to reload the new named configuration, old config restored"
 fi
 
-print "address changed from $ORIG to $NEW, new serial is $newserial"
+print "address changed from $ORIG to $NEW, new serial is $curr"
 
 exit
 
