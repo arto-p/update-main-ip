@@ -9,6 +9,7 @@ Source:         %{name}-%{version}.tar.gz
 Requires:       zsh, systemd >= 256, zsh-completions >= 0.36.1
 Requires:       bind9-next-utils, coreutils, openssh-clients
 Requires:       util-linux, sed, bind9-next, util-linux-core
+BuildRequires:  systemd-rpm-macros
 BuildArch:      noarch
 
 %global debug_package %{nil}
@@ -25,6 +26,15 @@ ip address of the domain.
 %{__install} -D -Z -m644 %{name}.timer   $RPM_BUILD_ROOT%{_unitdir}/%{name}.timer
 %{__install} -D -Z -m755 %{name}.zsh     $RPM_BUILD_ROOT%{_systemd_util_dir}/systemd-%{name}
 
+%post
+%systemd_post %{name}.service %{name}.timer
+
+%preun
+%systemd_preun %{name}.service %{name}.timer
+
+%postun
+%systemd_postun_with_restart %{name}.service %{name}.timer
+
 %files
 %doc README.md
 %license LICENSE
@@ -33,6 +43,9 @@ ip address of the domain.
 %{_systemd_util_dir}/systemd-%{name}
 
 %changelog
+* Sun Dec 13 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.2-2
+- Add systemd macroses for post-operations.
+
 * Sat Dec 12 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.2-1
 - Lock file operations.
 
