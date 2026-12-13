@@ -1,6 +1,6 @@
 Name:           update-main-ip
 Version:        1.4
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Update the "main" ip address if it changed
 Group:          System Tools/Networking
 License:        MIT
