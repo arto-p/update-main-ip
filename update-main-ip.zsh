@@ -8,10 +8,10 @@ source /usr/share/zsh/site-functions/systemd-common-zsh
 readonly prg="${0:t}"
 
 function sed mv () {
-    flock --exclusive --timeout 10 $mainfile $2[$#] $0 $@
+    flock --exclusive --timeout 10 $@[$#] $0 $@
 }
 function awk systed-cat () {
-    flock --shared --timeout 10 $mainfile $2[$#] $0 $@
+    flock --shared --timeout 10 $@[$#] $0 $@
 }
 function zshexit () {
     local ret=$?

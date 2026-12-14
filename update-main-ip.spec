@@ -1,5 +1,5 @@
 Name:           update-main-ip
-Version:        1.4
+Version:        1.5
 Release:        2%{?dist}
 Summary:        Update the "main" ip address if it changed
 Group:          System Tools/Networking
@@ -43,6 +43,9 @@ ip address of the domain.
 %{_systemd_util_dir}/systemd-%{name}
 
 %changelog
+* Mon Dec 14 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.5-2
+- Fixed small typos for floack command.
+
 * Sun Dec 13 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.2-2
 - Add systemd macroses for post-operations.
 
