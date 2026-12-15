@@ -63,10 +63,10 @@ typeset -a nservers=( ${(z)${DNS_SERVERS:-"1.1.1.1 8.8.8.8 9.9.9.9"}} )
 orig_addr=$(awk '$1=="@"&&$3=="A"{print$4;last}' $main_zone)
 [[ $? == 0 && -n $orig_addr ]] || die "failed to get original address"
 
-hew_addr=$(mdig $domain $nservers)
-[[ $? == 0 && -n $hew_addr ]] || die "failed to get new address"
+new_addr=$(mdig $domain $nservers)
+[[ $? == 0 && -n $new_addr ]] || die "failed to get new address"
 
-[[ $orig_addr == $hew_addr ]] && exit 0
+[[ $orig_addr == $new_addr ]] && exit 0
 
 ## Get next serial
 serial=$(awk '$3=="SOA"{getline;print$1;last}' $master_zone)
@@ -80,7 +80,8 @@ else
     curr+="01"
 fi
 
-sed -i.backup -e "s/${orig_addr//./\\.}/$hew_addr/" $main_zone || \
+# Change the ip-address in the whole file
+sed -i.backup -e "s/\\<${orig_addr//./\\.}\\>/$new_addr/" $main_zone || \
     die "failed to change address"
 sed -i.backup -e "s/\\<$serial\\>/$curr/" $master_zone || \
     die "failed to bump serial"
@@ -95,7 +96,7 @@ if ! rndc reload $domain; then
     die "failed to reload the new named configuration, old config restored"
 fi
 
-print "address changed from $orig_addr to $hew_addr, new serial is $curr"
+print "address changed from $orig_addr to $new_addr, new serial is $curr"
 
 exit
 
