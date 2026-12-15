@@ -1,6 +1,6 @@
 Name:           update-main-ip
-Version:        1.5
-Release:        2%{?dist}
+Version:        1.6
+Release:        3%{?dist}
 Summary:        Update the "main" ip address if it changed
 Group:          System Tools/Networking
 License:        MIT
@@ -25,9 +25,11 @@ ip address of the domain.
 %{__install} -D -Z -m644 %{name}.service $RPM_BUILD_ROOT%{_unitdir}/%{name}.service
 %{__install} -D -Z -m644 %{name}.timer   $RPM_BUILD_ROOT%{_unitdir}/%{name}.timer
 %{__install} -D -Z -m755 %{name}.zsh     $RPM_BUILD_ROOT%{_systemd_util_dir}/systemd-%{name}
+%{__install} -D -Z -m644 %{name}.tmpfiles $RPM_BUILD_ROOT%{_tmpfilesdir}/%{name}.conf
 
 %post
 %systemd_post %{name}.service %{name}.timer
+systemd-tmpfiles --create %{_tmpfilesdir}/%{name}.conf
 
 %preun
 %systemd_preun %{name}.service %{name}.timer
@@ -41,8 +43,15 @@ ip address of the domain.
 %{_unitdir}/%{name}.service
 %{_unitdir}/%{name}.timer
 %{_systemd_util_dir}/systemd-%{name}
+%{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Tue Dec 15 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.6-2
+The big cabal:
+- Made lock for the whole script.
+- Reenamed parameter variables.
+- Renamed inter nal variables.
+
 * Mon Dec 14 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.5-2
 - Fixed small typos for floack command.
 

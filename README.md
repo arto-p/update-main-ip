@@ -36,10 +36,13 @@ The script is running by `update-main-ip.service` periodically.
 These parameters are enviroment variables, can be configured through the `Enviromnet=` or
 `EnvironmentFile=` statement in the `*.service` unit.
 
- - `DOMAIN` - domai name (mandatory) use for determine the named' configuration files.
- - `TARGET` - the `$DOMAIN.main` path.
- - `ZONE` - the `$DOMAIN.zone` path.
- - `DNS` - the list of dns addresses (e.g. "1.1.1.1 8.8.8.8 9.9.9.9").
- - `DNS_RANDOMIZE` - use dns servers in random order.
- - `DNS_TIMEOUT` - the dig's query timeout (5).
- - `BASEDIR` - the base direcroty for `named-checkzone(1)`.
+ - `DOMAIN` - domain name (mandatory) use for determine the named'
+   configuration files. (default `hostname -d`)
+ - `MAIN_ZONE_FILE` - the __main__ zone file for ip address. (default
+   `/var/named/zones/<domain>.main`).
+ - `MASTER_ZONE_FILE` - the zone file with serial number. (default
+   `/var/named/zones/<domain>.zone`).
+ - `DNS_SERVERS` - the list of dns addresses (default `"1.1.1.1 8.8.8.8 9.9.9.9"`).
+ - `DNS_RANDOMIZE` - use dns servers in random order (default `"no"`).
+ - `DNS_TIMEOUT` - the dig's query timeout (default `5`).
+ - `ZONES_BASEDIR` - the base direcroty for `named-checkzone(1)`. (default `/var/named`)

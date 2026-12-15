@@ -7,18 +7,12 @@ source /usr/share/zsh/site-functions/systemd-common-zsh
 
 readonly prg="${0:t}"
 
-function sed mv () {
-    flock --exclusive --timeout 10 $@[$#] $0 $@
-}
-function awk systed-cat () {
-    flock --shared --timeout 10 $@[$#] $0 $@
-}
 function zshexit () {
     local ret=$?
     if [[ $ret -eq 0 ]]; then
-        rm -f $mainfile.backup $zonefile.backup
+        rm -f $main_zone.backup $master_zone.backup
     else
-        restore-backup backup $mainfile $zonefile
+        restore-backup backup $main_zone $master_zone
     fi
     return $ret
 }
@@ -33,14 +27,22 @@ function restore-backup () {
     done
 }
 
-domain=${DOMAIN:-$(hostname -d)}
+domain=${${DOMAIN:-$(hostname -d)}%%.}
 [[ -n $domain ]] || die "no domain name defined"
 
-mainfile=${TARGET:-"/var/named/zones/$domain.main"}
-[[ -f $mainfile ]] || die "no TARGET file exist"
-zonefile=${ZONE:-"${mainfile:r}.zone"}
-[[ -f $zonefile ]] || die "no ZONE file exists"
-basedir=${BASEDIR:-${mainfile:h:h}}
+lockdir="${XDG_RUNTIME_DIR:-/run}/${(L)prg}"
+[[ -d $lockdir ]] || mkdir -p $lockdir
+lockfile="$lockdir/${(L)domain}.lock"
+
+integer lockfd
+exec {lockfd}>>$lockfile
+flock --exclusive --timeout 10 $lockfd || die "another service is runnig"
+
+main_zone=${MAIN_ZONE_FILE:-"/var/named/zones/$domain.main"}
+[[ -f $main_zone ]] || die "no MAIN file exist"
+master_zone=${MASTER_ZONE_FILE:-"${main_zone:r}.zone"}
+[[ -f $master_zone ]] || die "no ZONE file exists"
+basedir=${ZONES_BASEDIR:-${main_zone:h:h}}
 [[ -d $basedir ]] || "no BASEDIR exists"
 dnsrand=${DNS_RANDOMIZE:-"no"}
 dnstimeout=${DNS_TIMEOUT:=5}
@@ -48,9 +50,7 @@ typeset -a nservers=( ${(z)${DNS_SERVERS:-"1.1.1.1 8.8.8.8 9.9.9.9"}} )
 [[ $#nservers -eq 0 ]] && die "no name servers defined"
 [[ ${dnsrand:-no} == "yes" ]] && nservers=( ${(@f)$(shuf -e $nservers)} )
 
-#sd-info "domain $domain target $mainfile zone $zonefile nameserver ${(j., .)nservers}"
-
-orig_addr=$(awk '$1=="@"&&$3=="A"{print$4}' $mainfile)
+orig_addr=$(awk '$1=="@"&&$3=="A"{print$4;last}' $main_zone)
 [[ $? == 0 && -n $orig_addr ]] || die "failed to get original address"
 
 hew_addr=$(dig +short +timeout=$dnstimeout @${^nservers} $domain. a 2>/dev/null)
@@ -58,32 +58,30 @@ hew_addr=$(dig +short +timeout=$dnstimeout @${^nservers} $domain. a 2>/dev/null)
 
 [[ $orig_addr == $hew_addr ]] && exit 0
 
-sed -i.backup -e "s/${orig_addr//./\\.}/$hew_addr/" $mainfile || \
-    die "failed to change address"
-if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
-    restore-backup backup $mainfile
-    die "the main zone is broken, restored previous main zone file"
-fi
-
 ## Get next serial
-serial=$(awk '$3=="SOA"{getline;print$1}' $zonefile)
-[[ $? == 0 && -n $serial ]] || die "no serial found"
+serial=$(awk '$3=="SOA"{getline;print$1;last}' $master_zone)
+[[ $? == 0 && -n $serial && $#serial == 10 ]] || die "no serial found"
 curr=$(date +"%Y%m%d")
 if [[ ${serial:0:8} == $curr ]]; then
-    print -vcurr -f "%s%02d" $curr $[${serial:8:2}+1]
+    ss=$[${serial:8:2}+1]
+    [[ $ss -ge 100 ]] && sd-warn "serial too big"
+    print -vcurr -f "%s%02d" $curr $[ss%100]
 else
     curr+="01"
 fi
 
-sed -i.backup -e "s/\\<$serial\\>/$curr/" $zonefile || \
+sed -i.backup -e "s/${orig_addr//./\\.}/$hew_addr/" $main_zone || \
+    die "failed to change address"
+sed -i.backup -e "s/\\<$serial\\>/$curr/" $master_zone || \
     die "failed to bump serial"
-if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $zonefile; then
-    restore-backup backup $mainfile $zonefile
-    die "the zone is broken, restored previous zone file"
+if ! systemd-cat -t $prg -p info named-checkzone -w $basedir $domain $master_zone; then
+    restore-backup backup $main_zone $master_zone
+    die "the new zone is broken, restored previous zone file"
 fi
 
-if ! rndc reload; then
-    restore-backup backup $mainfile $zonefile
+if ! rndc reload $domain; then
+    restore-backup backup $main_zone $master_zone
+    rndc reload $domain
     die "failed to reload the new named configuration, old config restored"
 fi
 
