@@ -26,6 +26,16 @@ function restore-backup () {
         fi
     done
 }
+function mdig () {
+    local dom=$1 addr; shift
+    for dns in $@; do
+        addr=$(dig +short +timeout=$dnstimeout @$dns $dom. a 2>/dev/null)
+        [[ $? == 0 && -n $addr ]] || continue;
+        print $addr
+        return
+    done
+    return 1
+}
 
 domain=${${DOMAIN:-$(hostname -d)}%%.}
 [[ -n $domain ]] || die "no domain name defined"
@@ -53,7 +63,7 @@ typeset -a nservers=( ${(z)${DNS_SERVERS:-"1.1.1.1 8.8.8.8 9.9.9.9"}} )
 orig_addr=$(awk '$1=="@"&&$3=="A"{print$4;last}' $main_zone)
 [[ $? == 0 && -n $orig_addr ]] || die "failed to get original address"
 
-hew_addr=$(dig +short +timeout=$dnstimeout @${^nservers} $domain. a 2>/dev/null)
+hew_addr=$(mdig $domain $nservers)
 [[ $? == 0 && -n $hew_addr ]] || die "failed to get new address"
 
 [[ $orig_addr == $hew_addr ]] && exit 0
