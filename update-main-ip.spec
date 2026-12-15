@@ -3,7 +3,7 @@ Version:        1.6
 Release:        3%{?dist}
 Summary:        Update the "main" ip address if it changed
 Group:          System Tools/Networking
-License:        MIT
+License:        Apache 2.0
 Url:            https://arto.homeunix.org/%{name}
 Source:         %{name}-%{version}.tar.gz
 Requires:       zsh, systemd >= 256, zsh-completions >= 0.36.1
