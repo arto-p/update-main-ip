@@ -1,10 +1,16 @@
 # update-main-ip
 
-Update the external ip for domain.
+Some Internet service providers assign dynamic public IP addresses, which may
+change periodically. This systemd service periodically queries the host's
+current external IP address and compares it with the corresponding entry in the
+internal DNS system. If a change is detected, the DNS record is automatically
+updated to maintain consistency.
 
-There is the script update-main-ip.sh, it check the external ip of the domain
-and if it not the same as in zone's configuration, replace the one, bump the
-zone's serial number and then reload the named.
+The `update-main-ip.zsh` script retrieves the current public IP address
+associated with the domain and compares it with the IP address configured in
+the DNS zone file. If a discrepancy is detected, the script updates the zone
+configuration, increments the zone serial number, and reloads the BIND (named)
+service to apply the changes.
 
 Named configuration:
 
