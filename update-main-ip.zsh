@@ -27,7 +27,7 @@ function restore-backup () {
     done
 }
 function mdig () {
-    local dom=$1 addr; shift
+    local dom=$1 addr dns; shift
     for dns in $@; do
         addr=$(dig +short +timeout=$dnstimeout @$dns $dom. a 2>/dev/null)
         [[ $? == 0 && -n $addr ]] || continue;
@@ -53,7 +53,7 @@ main_zone=${MAIN_ZONE_FILE:-"/var/named/zones/$domain.main"}
 master_zone=${MASTER_ZONE_FILE:-"${main_zone:r}.zone"}
 [[ -f $master_zone ]] || die "no ZONE file exists"
 basedir=${ZONES_BASEDIR:-${main_zone:h:h}}
-[[ -d $basedir ]] || "no BASEDIR exists"
+[[ -d $basedir ]] || die "no BASEDIR exists"
 dnsrand=${DNS_RANDOMIZE:-"no"}
 dnstimeout=${DNS_TIMEOUT:=5}
 typeset -a nservers=( ${(z)${DNS_SERVERS:-"1.1.1.1 8.8.8.8 9.9.9.9"}} )
