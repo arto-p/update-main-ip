@@ -1,7 +1,8 @@
 [Unit]
 Description=Update main ip in my DNS
 Documentation=man:dig(1) man:rndc(8)
-After=named.service
+After=network-online.target named.service
+Wants=network-online.target
 
 [Service]
 Type=oneshot
@@ -11,7 +12,6 @@ Group=named
 EnvironmentFile=-/etc/sysconfig/update-main-ip
 ExecStart=/usr/lib/systemd/systemd-update-main-ip
 RemainAfterExit=off
-
 
 # Safety
 MemoryDenyWriteExecute=yes
