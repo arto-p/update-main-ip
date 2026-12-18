@@ -1,12 +1,12 @@
 Name:           update-main-ip
 Version:        1.6
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Update the "main" ip address if it changed
 Group:          System Tools/Networking
 License:        Apache 2.0
 Url:            https://arto.homeunix.org/%{name}
 Source:         %{name}-%{version}.tar.gz
-Requires:       zsh, systemd >= 256, zsh-completions >= 0.36.1
+Requires:       zsh, systemd >= 256, zsh-arto-private
 Requires:       bind9-next-utils, coreutils, openssh-clients
 Requires:       util-linux, sed, bind9-next, util-linux-core
 BuildRequires:  systemd-rpm-macros
@@ -46,6 +46,9 @@ systemd-tmpfiles --create %{_tmpfilesdir}/%{name}.conf
 %{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Tue Dec 15 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.6-4
+- Replace the zsh-completions with the zsh-arto-private.
+
 * Tue Dec 15 2026 Artur Penttinen <artur.penttinen@gmail.com>  1.6-2
 The big cabal:
 - Made lock for the whole script.
